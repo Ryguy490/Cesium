@@ -1,0 +1,1 @@
+HUB is a customized CesiumCE-derived TI-84 Plus CE application. See HUB-CHANGES.md for the launcher modifications and build instructions.
