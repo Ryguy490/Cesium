@@ -130,8 +130,6 @@ hook_get_key:
 	jp	z,hook_password
 	cp	a,ti.skGraph
 	jq	z,hook_show_labels
-	cp	a,ti.skPrgm
-	jq	z,hook_execute_cesium
 	cp	a,ti.sk8
 	jq	z,hook_backup_ram
 	cp	a,ti.sk5
