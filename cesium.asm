@@ -26,7 +26,7 @@
 ; ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 ; POSSIBILITY OF SUCH DAMAGE.
 
-cesium_name := 'Cesium'
+cesium_name := 'HUB'
 cesium_version := '3.8.0'
 cesium_copyright := '(C)  2015-2026  MATTHEW  WALTZ'
 

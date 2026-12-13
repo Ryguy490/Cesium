@@ -46,7 +46,7 @@
 	db	$FF, $FF, $FF, $20, $A5, $CE, $F7, $CE, $F7, $CE, $A5, $A5, $20, $FF, $FF, $FF
 	db	$FF, $FF, $FF, $FF, $20, $A5, $A5, $A5, $A5, $A5, $20, $20, $FF, $FF, $FF, $FF
 	db	$FF, $FF, $FF, $FF, $FF, $20, $20, $20, $20, $20, $FF, $FF, $FF, $FF, $FF, $FF
-	db	'Cesium Installer Version ', cesium_version, 0
+	db	'HUB Installer Version ', cesium_version, 0
 
 installer_start:
 	call	.clear_screen
@@ -111,7 +111,7 @@ str_invalid_os_install:
 str_cesium_installed:
 	db 'Installed in ',$C1,'apps] menu.',0
 str_cesium_exists_error:
-	db 'Cesium already installed, Please delete first.',0
+	db 'HUB already installed, Please delete first.',0
 str_delete_installer:
 	db 'Delete installer?', 0
 	db 'del - yes',0
@@ -123,7 +123,7 @@ str_invalid_os_install:
 str_cesium_installed:
 	db 'Install',$96,' dans les apps.',0
 str_cesium_exists_error:
-	db 'Cesium d',$96,'j',$8f,' install',$96,',     veuillez supprimer.',0
+	db 'HUB d',$96,'j',$8f,' install',$96,',     veuillez supprimer.',0
 str_delete_installer:
 	db 'Suppr. l',$27,'installateur?', 0
 	db 'suppr - oui',0
@@ -135,7 +135,7 @@ str_invalid_os_install:
 str_cesium_installed:
 	db	'Ge',$A1,'nstalleerd bij ',$C1,'apps].',0
 str_cesium_exists_error:
-	db	'Cesium is al ge',$A1,'nstalleerd verwijder de oude versie!',0
+	db	'HUB is al ge',$A1,'nstalleerd verwijder de oude versie!',0
 str_delete_installer:
 	db	'Installer verwijderen?',0
 	db	'del - ja',0
@@ -147,7 +147,7 @@ str_invalid_os_install:
 str_cesium_installed:
 	db 'Installato nel menu ',$C1,'apps]',0
 str_cesium_exists_error:
-	db 'Cesium e gia installato,  eliminalo prima di reinstallarlo.',0
+	db 'HUB e gia installato,  eliminalo prima di reinstallarlo.',0
 str_delete_installer:
 	db 'Eliminare l',$27,'installer?', 0
 	db 'del - si',0
@@ -159,7 +159,7 @@ str_invalid_os_install:
 str_cesium_installed:
 	db $C1,'apps] menusune kuruldu.',0
 str_cesium_exists_error:
-	db 'Cesium zaten kurulu. Lutfen once silin.',0
+	db 'HUB zaten kurulu. Lutfen once silin.',0
 str_delete_installer:
 	db 'Kurucu silinsin mi?', 0
 	db 'del - evet',0
