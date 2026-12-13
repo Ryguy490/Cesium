@@ -47,8 +47,8 @@ clean:
 release: | clean all
 	mkdir -p build/hub
 	cp $(addsuffix .$(compress).8xp,$(addprefix build/hub_,$(languages))) build/hub
-	cp readme.md build/cesium/readme.md
-	cp creating_icons.md build/cesium/creating_icons.md
+	cp readme.md build/hub/readme.md
+	cp creating_icons.md build/hub/creating_icons.md
 	cd build && zip -r9 hub.zip hub
 
 .PHONY: all clean release $(languages)
