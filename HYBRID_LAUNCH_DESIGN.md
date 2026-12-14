@@ -20,7 +20,7 @@ Status: design only. This file does not add executable dispatcher code and does 
 Conceptual pseudocode (not assembler and not yet safe to compile):
 
 ```text
-ON+PRGM hook:
+ON+ENTER hook:
     set one_shot_launch_reason = CESIUM
     ask TI-OS to launch HUB
 
