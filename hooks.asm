@@ -94,19 +94,7 @@ hook_app_change:
 
 hook_get_key:
 	db	$83
-	; Launch HUB only when both arrow keys are physically held.
-	cp	a,ti.skDown
-	jr	z,.check_up_down
-	cp	a,ti.skUp
-	jr	nz,.check_on_key
-.check_up_down:
-	push	af
-	ld	a,(ti.kbdG7)
-	and	a,00001001b		; Down and Up are active-low in keyboard group 7
-	pop	af
-	jr	nz,.check_on_key
-	jp	hook_execute_cesium
-.check_on_key:
+	; HUB's Cesium shortcut is ON + ENTER only.
 	cp	a,$1b
 	ret	nz
 	ld	a,b
@@ -126,6 +114,8 @@ hook_get_key:
 	ret
 .check_for_shortcut_key:
 	pop	af
+	cp	a,ti.skEnter
+	jp	z,hook_execute_cesium
 	cp	a,ti.skStat
 	jp	z,hook_password
 	cp	a,ti.skGraph
