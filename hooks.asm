@@ -94,19 +94,6 @@ hook_app_change:
 
 hook_get_key:
 	db	$83
-	; Launch HUB only when both arrow keys are physically held.
-	cp	a,ti.skDown
-	jr	z,.check_up_down
-	cp	a,ti.skUp
-	jr	nz,.check_on_key
-.check_up_down:
-	push	af
-	ld	a,(ti.kbdG7)
-	and	a,00001001b		; Down and Up are active-low in keyboard group 7
-	pop	af
-	jr	nz,.check_on_key
-	jp	hook_execute_cesium
-.check_on_key:
 	cp	a,$1b
 	ret	nz
 	ld	a,b
@@ -596,41 +583,6 @@ hook_backup_ram:
 	call	hooks.flash_backup_ram
 	call	ti.DrawStatusBar
 	jr	hook_get_key_none
-
-hook_execute_cesium:
-	ld	iy,ti.flags
-	call	ti.CursorOff
-	call	ti.RunIndicOff
-	di
-	call	ti.ClrGetKeyHook
-	ld	a,(ti.menuCurrent)
-	cp	a,ti.kWindow
-	jr	nz,.notinwindow
-	ld	a,ti.kClear
-	call	ti.PullDownChk			; exit from alpha + function menus
-.notinwindow:
-	ld	a,ti.kQuit
-	call	ti.PullDownChk			; exit from randInt( and related menus
-	ld	a,ti.kQuit
-	call	ti.NewContext0			; just attempt a cleanup now
-	call	ti.CursorOff
-	call	ti.RunIndicOff
-	xor	a,a
-	ld	(ti.menuCurrent),a		; make sure we aren't on a menu
-	ld	hl,data_string_cesium_name	; execute app
-	ld	de,$d0082e			; I have absolutely no idea what this is
-	push	de
-	ld	bc,8
-	push	bc
-	ldir
-	pop	bc
-	pop	hl
-	ld	de,ti.progToEdit		; copy it here just to be safe
-	ldir
-	ld	a,ti.kExtApps
-	call	ti.NewContext0
-	ld	a,ti.kClear
-	jp	ti.JForceCmd
 
 hook_password:
 	ld	hl,data_cesium_appvar
