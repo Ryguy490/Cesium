@@ -30,13 +30,13 @@ cesium_name := 'HUB'
 cesium_version := '3.8.0'
 cesium_copyright := '(C)  2015-2026  MATTHEW  WALTZ'
 
-; Shared assembler definitions and TI-84 Plus CE system symbols.
 include 'macros.inc'
 
-; Start by executing the installer code.
+; start by executing the installer code
+; this is run once in order to create the application
 include 'installer.asm'
 
-; This is the start of the installed application.
+; this is the start of the actual application
 	app_start cesium_name, cesium_copyright
 cesium_start:
 	cesium_code.run
@@ -64,7 +64,7 @@ relocate cesium_code, ti.pixelShadow
 	include 'strings.asm'
 end relocate
 
-; These routines remain in Flash.
+; we want to keep these things in flash
 include 'execute.asm'
 include 'flash.asm'
 include 'hooks.asm'
