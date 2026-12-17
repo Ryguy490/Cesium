@@ -1,58 +1,74 @@
-# Hybrid HUB / Cesium launch dispatcher — preparation
+# HUB / Cesium in-app Alpha+F5 handoff — preparation
 
-Status: design only. This file does not add executable dispatcher code and does not claim that a merged app builds or runs.
+Status: investigation and integration preparation only. No executable hybrid dispatcher is claimed, and no build or calculator test has been completed.
 
-## Intended behavior
+## Required behavior
 
-- Opening **HUB** from the calculator's Apps menu starts the original TI Hub application normally.
-- Pressing **ON + ENTER** starts the Cesium interface embedded in the same installed Flash App.
-- The two arrow keys are not used as a launch shortcut in this hybrid design; they retain their normal calculator behavior.
-- Existing unrelated ON shortcuts should remain unchanged unless testing shows a conflict.
+1. Open **HUB** from the calculator's Apps menu (press APPS, then HUB's assigned number). This starts the original TI Hub interface.
+2. While inside the original Hub interface, press **Alpha + F5 (GRAPH)** to hand off directly to the Cesium interface within the same installed Flash App.
+3. There is **no ON + ENTER shortcut**.
+4. Up + Down are never a Cesium shortcut and retain their normal behavior.
+5. Normal Hub operation remains available until Alpha + F5 is pressed.
 
-## Proposed control flow
+Alpha + F5 is intentionally reserved while the original Hub interface is active. TI documents Alpha + F5 as a context-sensitive shortcut menu, so that native menu may be unavailable while Hub is running. The key must not be intercepted outside Hub.
 
-1. The GetKey hook recognizes ON + ENTER.
-2. Immediately before asking TI-OS to launch the app named `HUB`, the hook writes a one-shot launch reason (`CESIUM`) to a dedicated, OS-safe handoff location.
-3. The unified Flash App's startup dispatcher reads and validates that handoff marker, then clears it immediately.
-4. If the marker is valid, startup enters Cesium's existing `cesium_start` path.
-5. If no marker is present, startup enters the original TI Hub app's genuine entry point.
+## Required architecture
 
-Conceptual pseudocode (not assembler and not yet safe to compile):
+The Alpha + F5 detector must run while the original Hub executable is active. Cesium's existing GetCSC hook is not sufficient: Cesium installs its own hooks during its startup, but those hooks are not automatically active in the original Hub application.
+
+The hybrid app therefore needs a unified entry and a Hub-side in-app handoff:
 
 ```text
-ON+ENTER hook:
-    set one_shot_launch_reason = CESIUM
-    ask TI-OS to launch HUB
+HUB Flash App entry
+    -> start the original Hub payload
 
-HUB unified app entry:
-    reason = read_and_clear(one_shot_launch_reason)
-    if reason == CESIUM:
-        start Cesium
-    else:
-        start original TI Hub app
+Original Hub key handling
+    -> recognize Alpha modifier + F5
+    -> perform a validated transition to Cesium
+
+Cesium startup
+    -> initialize Cesium's expected OS/application state
 ```
 
-## Integration points found in the current source
+This is not an Apps-menu relaunch. The transition must not return to TI-OS to launch HUB again.
 
-- `hooks.asm / hook_get_key`: currently detects Up + Down and sends it to `hook_execute_cesium`. That behavior must be replaced for the hybrid design.
-- `hooks.asm / hook_execute_cesium`: currently launches the app by copying `data_string_cesium_name` into the TI-OS program buffer and forcing the app command. With `cesium_name := 'HUB'`, this is the existing app-launch path that can be reused for ON + ENTER.
-- `cesium.asm / cesium_start`: currently enters Cesium directly after `app_start`. The dispatcher will need to sit at the actual Flash App entry boundary, before the current direct Cesium startup.
-- `data.asm / data_string_cesium_name`: derives the launch name from `cesium_name`, currently `HUB`.
+## Findings from the supplied Hub binary
 
-## Required before implementing executable code
+The repository now contains `Hub_CE_5.4.0.0034.8ek`.
 
-1. Obtain the genuine TI Hub CE `.8ek` binary (or a trustworthy dump of the installed app).
-2. Parse its Flash App container and inspect the app header, entry point, relocation assumptions, interrupt/hook behavior, RAM usage, and any OS services it expects.
-3. Determine whether the Hub payload can be preserved at its required addresses or whether a safe relocation strategy exists.
-4. Identify a handoff byte/word that is safe across the TI-OS app-launch transition and cannot be mistaken for stale state. Do not pick an arbitrary fixed RAM address.
-5. Confirm the app entry semantics used by this exact calculator OS and verify the dispatcher's stack/register/interrupt state requirements.
-6. Build and test on an emulator, then on real hardware. Verify normal Hub commands, normal Apps-menu launch, ON + ENTER launch, individual arrow keys, and all retained ON shortcuts.
+Static inspection established:
 
-## Important constraints
+- It is a TI Flash App container with a `**TIFL**` header.
+- The embedded executable header begins at file offset `0x14e`.
+- Its entry offset is `0x46e` relative to the embedded executable header.
+- The code segment is 4,810 bytes.
+- Its relocation table contains 182 structurally valid code-relative entries, each pointing to a three-byte relocation placeholder.
+- The startup routine and Hub command strings were identified.
 
-- Do not invent the original Hub entry address or jump into an assumed offset.
-- Do not overwrite unused-looking bytes in the Hub binary until the complete image and references have been analyzed.
-- Do not treat a modified TI-signed app as installable through the ordinary signed-app transfer path. The final installation method must be validated separately.
-- Keep the original Hub behavior as the default path; Cesium is the alternate path only when the one-shot marker is valid.
+These findings are useful for planning a dispatcher, but they do not prove that the original Hub payload can be safely relocated or that a direct Cesium handoff is safe.
 
-This design intentionally stops short of a binary patch or an unverified assembly stub. The missing Hub binary determines the real entry point, memory constraints, and whether this architecture is feasible.
+## Keyboard detection research
+
+The TI-84 Plus CE GetCSC interface returns raw scan codes; it does not translate Alpha modifiers into a different F5 scan code. The modifier must be checked separately.
+
+A reverse-engineering reference for the TI-84 Plus OS documents Alpha state in the keyboard modifier flags, but that is not enough to assume the exact flag address/bit and calling convention for the user's CE OS 5.8.4. Before adding executable detection, verify the CE-specific flag and whether Hub's own key loop can safely observe it without breaking ordinary input.
+
+## Remaining implementation blockers
+
+1. Identify how the original Hub app obtains and processes keys, and whether its code can be safely instrumented or wrapped.
+2. Verify the Alpha modifier state and F5 scan code on TI-84 Plus CE OS 5.8.4.
+3. Determine how to preserve the Hub executable's relocation assumptions and required memory addresses in the combined Flash App.
+4. Establish the precise runtime state Cesium requires (stack, IY, app flags, hooks, interrupt state, LCD state, and OS context) before entering `cesium_start` / `main_cesium`.
+5. Design a return path or explicitly determine whether switching to Cesium is one-way until the user exits Cesium.
+6. Build the combined app, validate installation/signing constraints, test in an emulator, and then test on the physical calculator.
+
+## Safety constraints
+
+- Do not invent the Hub entry address or jump into an assumed offset.
+- Do not overwrite apparently unused bytes until all references and relocation behavior have been analyzed.
+- Do not choose an arbitrary RAM byte as a handoff marker.
+- Do not jump directly into Cesium without reproducing the OS/application initialization that Cesium expects.
+- Keep the original Hub app as the default Apps-menu entry path.
+- Do not add an ON + ENTER shortcut.
+
+The current branch removes the old ON + ENTER dispatch from Cesium's key hook. It does not yet implement the Hub-side Alpha + F5 detector or the combined executable.
