@@ -30,7 +30,7 @@ cesium_name := 'HUB'
 cesium_version := '3.8.0'
 cesium_copyright := '(C)  2015-2026  MATTHEW  WALTZ'
 
-include 'include/macros.inc'
+include 'macros.inc'
 
 ; start by executing the installer code
 ; this is run once in order to create the application

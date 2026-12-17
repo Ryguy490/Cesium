@@ -26,8 +26,8 @@
 ; ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 ; POSSIBILITY OF SUCH DAMAGE.
 
-include 'fasmg-ez80/ez80.inc'
-include 'fasmg-ez80/tiformat.inc'
+include 'ez80.inc'
+include 'tiformat.inc'
 format ti archived executable protected program 'CESIUM'
 include 'app.inc'
 include 'ti84pceg.inc'

@@ -1,48 +1,64 @@
 # HUB
 
 HUB is a customized shell for the TI-84 Plus CE / TI-83 Premium CE calculators.
+It is based on Cesium by Matt "MateoConLechuga" Waltz.
 
-Install HUB by running the `HUB` installer program. This creates the HUB
-application, which appears in the calculator's `apps` menu.
+## Launching
 
-## Launch shortcut
+Install HUB with the supplied installer program. After installation, launch it
+from the calculator's APPS menu.
 
-HUB can be launched from outside the application by holding **Up and Down
-together**. The two arrow keys continue to work normally when pressed
-individually.
+The previous Up + Down launch shortcut is removed. Up and Down retain their
+normal key behavior and do not launch Cesium. The old ON + ENTER launch
+shortcut is also not part of the current design.
 
-The previous `ON` + `PRGM` launch shortcut has been removed. The other
-existing `ON` shortcuts remain available for their separate functions:
+## Keyboard shortcuts
+
+These existing ON-key shortcuts remain available inside HUB:
 
 | Combination | Action |
 |---|---|
-| `ON` + `STAT` | Password-protect wake |
-| `ON` + `GRAPH` | Open label jumper in TI-Basic Editor |
-| `ON` + `8` | Back up RAM |
-| `ON` + `5` | Remove latest RAM backup |
-| `ON` + `2` | Restore RAM from latest backup |
-| `ON` + `STO→` | Activate inverted colors |
-| `ON` + `LN` | Restore normal colors |
+| ON + STAT | Password-protect wake |
+| ON + GRAPH | Show labels |
+| ON + 8 | Back up RAM |
+| ON + 5 | Remove the latest RAM backup |
+| ON + 2 | Restore RAM from the latest backup |
+| ON + STO→ | Activate inverted colors |
+| ON + LN | Restore normal colors |
+
+**Planned, not yet implemented:** Alpha + F5 (GRAPH) is the intended in-app
+handoff from the original TI Hub interface to the Cesium interface. It must
+work only while the Hub interface is active. See
+[HYBRID_LAUNCH_DESIGN.md](HYBRID_LAUNCH_DESIGN.md) and
+[HUB_ALPHA_F5_DETECTION.md](HUB_ALPHA_F5_DETECTION.md) for the current
+investigation and known blockers.
 
 ## Building
 
-The source files are in the repository root. Install
-[fasmg](https://flatassembler.net/download.php) and make sure `fasmg` and
-`convbin` are available on your PATH.
+The assembly sources and support includes are kept in the repository root.
+Install fasmg and make sure fasmg and convbin are available on your PATH.
 
 Build all supported installer languages with:
 
-```sh
-make -j
-```
+    make -j
 
 Build the compressed release package with:
 
-```sh
-make release
-```
+    make release
 
-The release archive is written to `build/hub.zip`.
+The release archive is written to build/hub.zip. Generated build files stay
+inside build/ and should not be committed.
+
+## Repository layout
+
+- Assembly files and include files: application and assembler support source.
+- Makefile: multi-language build and release packaging.
+- Hub_CE_5.4.0.0034.8ek: original TI Hub Flash App binary used for static
+  reverse-engineering; it is not a built HUB release.
+- HYBRID_LAUNCH_DESIGN.md and HUB_ALPHA_F5_DETECTION.md: handoff research
+  and implementation requirements.
+- creating_icons.md: documentation for program icons and descriptions.
+- license: project license information.
 
 ## Credits and license
 
