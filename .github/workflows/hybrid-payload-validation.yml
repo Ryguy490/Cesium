@@ -1,0 +1,104 @@
+name: Hybrid payload validation
+
+on:
+  push:
+    branches:
+      - alpha-f5-handoff-prototype
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  extract-and-validate-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate original Hub payload and relocations
+        run: python3 hybrid/extract_hub.py Hub_CE_5.4.0.0034.8ek --out-dir build/hybrid
+      - name: Install legacy CE assembler toolchain
+        run: |
+          curl -L https://github.com/CE-Programming/toolchain/releases/download/v14.2/CEdev-Linux.tar.gz -o /tmp/cedev.tar.gz
+          mkdir -p /tmp/cedev
+          tar -xzf /tmp/cedev.tar.gz -C /tmp/cedev
+          FASMG="$(find /tmp/cedev -type f \( -name fasmg -o -name fasmg.x64 \) | head -n 1)"
+          test -n "$FASMG"
+          chmod +x "$FASMG"
+          if [ "$(basename "$FASMG")" = "fasmg.x64" ]; then
+            cp "$FASMG" /tmp/fasmg
+            FASMG=/tmp/fasmg
+          fi
+          echo "$(dirname "$FASMG")" >> "$GITHUB_PATH"
+      - name: Assemble handoff module syntax test
+        run: |
+          mkdir -p build/hybrid
+          fasmg hybrid/asm_syntax_test.asm build/hybrid/handoff-syntax-test.8xp
+      - name: Assemble relocation-table syntax test
+        run: |
+          fasmg hybrid/relocation_syntax_test.asm build/hybrid/relocation-syntax-test.8xp
+      - name: Inspect available emulator tools and supplied ROM archive
+        run: |
+          echo "Emulator-related CEdev tools:"
+          find /tmp/cedev -type f -iname '*cemu*' -print || true
+          find /tmp/cedev -type f -iname '*autotest*' -print || true
+          curl -L --fail 'https://raw.githubusercontent.com/Ryguy490/ShadesCe/main/ti84pse%202.zip' -o /tmp/ti84-rom.zip
+          echo "Supplied ROM archive contents (archive itself is not uploaded):"
+          unzip -l /tmp/ti84-rom.zip
+          unzip -oq /tmp/ti84-rom.zip -d /tmp/ti84-rom
+          echo "CEmu autotester command-line options:"
+          /tmp/cedev/CEdev/bin/cemu-autotester --help || true
+      - name: Build combined Hub/Cesium installer
+        run: make hybrid
+      - name: CEmu smoke test using supplied OS 5.3.1 ROM
+        run: |
+          cat > /tmp/hub-hybrid-smoke.json <<JSON
+          {
+            "rom": "/tmp/ti84-rom/ti84pse/ti84pce/ti84pcev531.bin",
+            "transfer_files": ["$GITHUB_WORKSPACE/build/hybrid/hub_hybrid.8xp"],
+            "target": {"name": "HUBI", "isASM": true},
+            "sequence": [
+              "action|launch",
+              "delay|20000",
+              "key|clear",
+              "delay|1000",
+              "key|clear",
+              "delay|1000",
+              "hash|after_install",
+              "key|apps",
+              "delay|1000",
+              "key|enter",
+              "delay|5000",
+              "key|prgm",
+              "delay|5000",
+              "hash|hub",
+              "key|alpha",
+              "key|graph",
+              "delay|10000",
+              "hash|cesium",
+              "key|clear",
+              "delay|5000",
+              "hash|home"
+            ],
+            "hashes": {
+              "after_install": {"description": "Home after installer", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["349F4775"]},
+              "hub": {"description": "Hub monitor", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["560FDC32"]},
+              "cesium": {"description": "Cesium screen", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["8570F742"]},
+              "home": {"description": "Home after CLEAR", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["A32840C8"]}
+            }
+          }
+          JSON
+          /tmp/cedev/CEdev/bin/cemu-autotester /tmp/hub-hybrid-smoke.json
+      - name: Upload extracted Hub payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: hub-payload-analysis
+          path: |
+            build/hybrid/hub_payload.bin
+            build/hybrid/hub_relocations.json
+            build/hybrid/hub_payload.inc
+            build/hybrid/hub_hybrid.8xp
+            build/hybrid/hub_hybrid.zx0.8xp
