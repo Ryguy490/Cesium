@@ -53,6 +53,46 @@ jobs:
           /tmp/cedev/CEdev/bin/cemu-autotester --help || true
       - name: Build combined Hub/Cesium installer
         run: make hybrid
+      - name: CEmu smoke test using supplied OS 5.3.1 ROM
+        continue-on-error: true
+        run: |
+          cat > /tmp/hub-hybrid-smoke.json <<'JSON'
+          {
+            "rom": "/tmp/ti84-rom/ti84pse/ti84pce/ti84pcev531.bin",
+            "transfer_files": ["build/hybrid/hub_hybrid.8xp"],
+            "target": {"name": "HUBI", "isASM": true},
+            "sequence": [
+              "action|launch",
+              "delay|20000",
+              "key|clear",
+              "delay|1000",
+              "key|clear",
+              "delay|1000",
+              "hash|after_install",
+              "key|apps",
+              "delay|1000",
+              "key|h",
+              "delay|500",
+              "key|enter",
+              "delay|10000",
+              "hash|hub",
+              "key|alpha",
+              "key|graph",
+              "delay|10000",
+              "hash|cesium",
+              "key|clear",
+              "delay|5000",
+              "hash|home"
+            ],
+            "hashes": {
+              "after_install": {"description": "Home after installer", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["00000000"]},
+              "hub": {"description": "Hub monitor", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["00000000"]},
+              "cesium": {"description": "Cesium screen", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["00000000"]},
+              "home": {"description": "Home after CLEAR", "start": "vram_start", "size": "vram_16_size", "expected_CRCs": ["00000000"]}
+            }
+          }
+          JSON
+          /tmp/cedev/CEdev/bin/cemu-autotester /tmp/hub-hybrid-smoke.json || true
       - name: Upload extracted Hub payload
         uses: actions/upload-artifact@v4
         with:
