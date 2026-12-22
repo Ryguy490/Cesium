@@ -9,7 +9,7 @@ need testing.
 ## Expected behavior
 
 1. Open **Hub** normally from APPS.
-2. Hub's original interface runs.
+2. At Hub's original startup prompt, press **PRGM** to continue into its interface.
 3. Press **Alpha + GRAPH (F5)** inside Hub to switch to Cesium.
 4. Press **CLEAR once** in Cesium to exit directly to the calculator home
    screen.
