@@ -20,13 +20,7 @@ include 'hybrid/hub_cesium_handoff.asm'
 ; Original Hub code segment extracted from Hub_CE_5.4.0.0034.8ek.
 ; The extractor replaces the monitor JP operand with FFFFFF for relocation.
 hub_payload:
-	file 'build/hybrid/hub_payload.bin'
-	include 'build/hybrid/hub_relocations.inc'
-
-; Redirect Hub's final JP ti.Mon to the trampoline above.
-virtual at hub_payload + $001045
-	@ez80.word hybrid_hub_monitor_entry
-end virtual
+	include 'build/hybrid/hub_payload.inc'
 
 ; Hub's original executable entry was a JP to code-relative $0EEF.
 hub_original_entry := hub_payload + $000EEF
