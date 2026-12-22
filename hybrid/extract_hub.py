@@ -123,10 +123,11 @@ def main() -> None:
     )
     reloc_inc = ["; Generated from the original Hub Flash App relocation table."]
     for item in relocations:
-        reloc_inc.append(
+        relocation_line = (
             "app.relocations equ hub_payload + $" + "{:06X} - app.base, "
-            "hub_payload + $" + "{:06X} - app.base".format(item["hole"], item["target"])
+            "hub_payload + $" + "{:06X} - app.base"
         )
+        reloc_inc.append(relocation_line.format(item["hole"], item["target"]))
     (args.out_dir / "hub_relocations.inc").write_text(
         "\n".join(reloc_inc) + "\n", encoding="utf-8"
     )
