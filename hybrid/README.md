@@ -2,8 +2,9 @@
 
 Status: **a combined experimental installer now builds successfully in CI**.
 The build verifier confirms the Hub payload and all 182 original Hub
-relocations are present in the combined Flash App. It has not yet been tested
-in CEmu or on a physical calculator.
+relocations are present in the combined Flash App. The end-to-end CEmu smoke
+test passes on the supplied OS 5.3.1 ROM. OS 5.8.4 and physical hardware still
+need testing.
 
 ## Expected behavior
 
@@ -51,12 +52,13 @@ The latest successful CI build reports:
 - Combined app relocation records: 294.
 - All 182 original Hub relocations found in the combined app.
 - Hub's final monitor jump is patched to the hybrid hook trampoline.
+- CEmu smoke test on OS 5.3.1: 4/4 screen-state checks passed for installer completion, Hub monitor, Cesium after Alpha+GRAPH, and home after CLEAR.
 - Combined Flash App name: `Hub`.
 
 ## Runtime blockers
 
-1. Verify the Alpha flag is still set when the GetCSC post-scan hook runs on
-   OS 5.8.4.
+1. Repeat the Alpha flag and full handoff test on OS 5.8.4. The ROM archive in
+   the repository contains OS 5.3.1, not 5.8.4.
 2. Verify the one-shot marker at `ti.appData+$FE` and `ti.appData+$FF`
    persists across the TI-OS application context transition. These bytes are
    provisional because the include file documents `ti.appData` as used by
