@@ -49,7 +49,7 @@ Input file: `Hub_CE_5.4.0.0034.8ek`
 - There are exactly **182** six-byte relocation records.
 - First relocation: code hole `0x0001` → target `0x0EEF`.
 - Second relocation: code hole `0x0005` → target `0x0017`.
-- Hub's final monitor jump is at code-relative offset `0x1042`, with bytes
+- Hub's final monitor jump is at code-relative offset `0x1044`, with bytes
   `C3 54 01 02` (`JP ti.Mon`).
 
 The new `hybrid/extract_hub.py` validates these facts and extracts the Hub
@@ -85,7 +85,7 @@ on OS 5.8.4.
 1. Integrate the extractor output into a combined Flash App build.
 2. Preserve all 182 Hub relocations and add the hook/module relocations.
 3. Change the Flash App entry point to the dispatcher.
-4. Redirect Hub's `JP ti.Mon` at code offset `0x1042` to the monitor
+4. Redirect Hub's `JP ti.Mon` at code offset `0x1044` to the monitor
    trampoline.
 5. Validate the one-shot marker. The current assembly reserves
    `ti.appData+$FE` and `ti.appData+$FF` provisionally, but the include file
