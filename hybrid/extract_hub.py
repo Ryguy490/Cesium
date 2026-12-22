@@ -121,14 +121,11 @@ def main() -> None:
     (args.out_dir / "hub_relocations.json").write_text(
         json.dumps(relocations, indent=2) + "\n", encoding="utf-8"
     )
-    reloc_inc = [
-        "; Generated from the original Hub Flash App relocation table.",
-        "virtual",
-    ]
+    reloc_inc = ["; Generated from the original Hub Flash App relocation table."]
     for item in relocations:
-        reloc_inc.append("    org hub_payload + $" + "{:06X}".format(item["hole"]))
+        reloc_inc.append("virtual at hub_payload + $" + "{:06X}".format(item["hole"]))
         reloc_inc.append("    @ez80.word hub_payload + $" + "{:06X}".format(item["target"]))
-    reloc_inc.append("end virtual")
+        reloc_inc.append("end virtual")
     (args.out_dir / "hub_relocations.inc").write_text(
         "\n".join(reloc_inc) + "\n", encoding="utf-8"
     )
