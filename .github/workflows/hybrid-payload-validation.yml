@@ -19,6 +19,16 @@ jobs:
           python-version: "3.12"
       - name: Validate original Hub payload and relocations
         run: python3 hybrid/extract_hub.py Hub_CE_5.4.0.0034.8ek --out-dir build/hybrid
+      - name: Install legacy CE assembler toolchain
+        run: |
+          curl -L https://github.com/CE-Programming/toolchain/releases/download/v14.2/CEdev-Linux.tar.gz -o /tmp/cedev.tar.gz
+          mkdir -p /tmp/cedev
+          tar -xzf /tmp/cedev.tar.gz -C /tmp/cedev
+          echo "/tmp/cedev/CEdev/bin" >> "$GITHUB_PATH"
+      - name: Assemble handoff module syntax test
+        run: |
+          mkdir -p build/hybrid
+          fasmg hybrid/asm_syntax_test.asm build/hybrid/handoff-syntax-test.8xp
       - name: Upload extracted Hub payload
         uses: actions/upload-artifact@v4
         with:
