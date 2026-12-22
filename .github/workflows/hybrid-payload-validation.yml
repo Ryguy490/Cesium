@@ -56,10 +56,10 @@ jobs:
       - name: CEmu smoke test using supplied OS 5.3.1 ROM
         continue-on-error: true
         run: |
-          cat > /tmp/hub-hybrid-smoke.json <<'JSON'
+          cat > /tmp/hub-hybrid-smoke.json <<JSON
           {
             "rom": "/tmp/ti84-rom/ti84pse/ti84pce/ti84pcev531.bin",
-            "transfer_files": ["build/hybrid/hub_hybrid.8xp"],
+            "transfer_files": ["$GITHUB_WORKSPACE/build/hybrid/hub_hybrid.8xp"],
             "target": {"name": "HUBI", "isASM": true},
             "sequence": [
               "action|launch",
