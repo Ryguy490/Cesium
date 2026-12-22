@@ -40,6 +40,8 @@ jobs:
       - name: Assemble relocation-table syntax test
         run: |
           fasmg hybrid/relocation_syntax_test.asm build/hybrid/relocation-syntax-test.8xp
+      - name: Build combined Hub/Cesium installer
+        run: make hybrid
       - name: Upload extracted Hub payload
         uses: actions/upload-artifact@v4
         with:
@@ -47,3 +49,6 @@ jobs:
           path: |
             build/hybrid/hub_payload.bin
             build/hybrid/hub_relocations.json
+            build/hybrid/hub_relocations.inc
+            build/hybrid/hub_hybrid.8xp
+            build/hybrid/hub_hybrid.zx0.8xp
