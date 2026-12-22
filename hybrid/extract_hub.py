@@ -123,17 +123,12 @@ def main() -> None:
     )
     reloc_inc = [
         "; Generated from the original Hub Flash App relocation table.",
-        "macro add_hub_reloc hole, target",
-        "    app.relocations equ hole, target",
-        "end macro",
+        "virtual",
     ]
     for item in relocations:
-        relocation_line = (
-            "add_hub_reloc hub_payload + $" + "{:06X} - app.base, "
-            "hub_payload + $" + "{:06X} - app.base"
-        )
-        reloc_inc.append(relocation_line.format(item["hole"], item["target"]))
-    reloc_inc.append("purge add_hub_reloc")
+        reloc_inc.append("    org hub_payload + $" + "{:06X}".format(item["hole"]))
+        reloc_inc.append("    @ez80.word hub_payload + $" + "{:06X}".format(item["target"]))
+    reloc_inc.append("end virtual")
     (args.out_dir / "hub_relocations.inc").write_text(
         "\n".join(reloc_inc) + "\n", encoding="utf-8"
     )
