@@ -121,13 +121,19 @@ def main() -> None:
     (args.out_dir / "hub_relocations.json").write_text(
         json.dumps(relocations, indent=2) + "\n", encoding="utf-8"
     )
-    reloc_inc = ["; Generated from the original Hub Flash App relocation table."]
+    reloc_inc = [
+        "; Generated from the original Hub Flash App relocation table.",
+        "macro add_hub_reloc? hole, target",
+        "    app.relocations equ hole, target",
+        "end macro",
+    ]
     for item in relocations:
         relocation_line = (
-            "app.relocations equ hub_payload + $" + "{:06X} - app.base, "
+            "add_hub_reloc hub_payload + $" + "{:06X} - app.base, "
             "hub_payload + $" + "{:06X} - app.base"
         )
         reloc_inc.append(relocation_line.format(item["hole"], item["target"]))
+    reloc_inc.append("purge add_hub_reloc")
     (args.out_dir / "hub_relocations.inc").write_text(
         "\n".join(reloc_inc) + "\n", encoding="utf-8"
     )
