@@ -5,7 +5,7 @@ include 'macros.inc'
 
 app_start 'TEST', 'Relocation table syntax test'
 
-macro add_test_reloc? hole, target
+macro add_test_reloc hole, target
 	app.relocations equ hole, target
 end macro
 
