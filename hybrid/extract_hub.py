@@ -123,7 +123,7 @@ def main() -> None:
     )
     reloc_inc = [
         "; Generated from the original Hub Flash App relocation table.",
-        "macro add_hub_reloc? hole, target",
+        "macro add_hub_reloc hole, target",
         "    app.relocations equ hole, target",
         "end macro",
     ]
