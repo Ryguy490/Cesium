@@ -19,10 +19,10 @@ test_target:
 test_target2:
 	ret
 
-virtual
-	org test_code + 1
+virtual at test_code + 1
 	@ez80.word test_target
-	org test_code2 + 1
+end virtual
+virtual at test_code2 + 1
 	@ez80.word test_target2
 end virtual
 
