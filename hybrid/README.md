@@ -1,64 +1,74 @@
-# Experimental HUB → Cesium handoff module
+# HUB → Cesium Alpha+F5 hybrid
 
-This branch contains a first assembly-level handoff candidate in
-`hub_cesium_handoff.asm`. It is **not yet a complete hybrid Flash App**.
+Status: **a combined experimental installer now builds successfully in CI**.
+The build verifier confirms the Hub payload and all 182 original Hub
+relocations are present in the combined Flash App. It has not yet been tested
+in CEmu or on a physical calculator.
 
-## Proposed control flow
+## Expected behavior
 
-1. The combined Flash App entry point becomes `hybrid_entry_dispatch`.
-2. With no one-shot marker, the entry dispatcher jumps to the original Hub
-   startup routine.
-3. Hub's existing startup reaches its final `JP ti.Mon`. The binary patch
-   redirects that jump to `hybrid_hub_monitor_entry`.
-4. The trampoline installs `hybrid_getcsc_hook` only if the GetCSC hook slot
-   is free, then enters `ti.Mon`.
-5. On the GetCSC post-scan event (`A=$1B`), the hook checks
-   `B=ti.skGraph` and the Alpha modifier bit.
-6. On a match, it sets a two-byte one-shot marker and asks TI-OS to relaunch
-   the same Flash App through its external-application context path.
-7. The entry dispatcher consumes the marker and jumps to Cesium's existing
-   `cesium_start`. Cesium's existing CLEAR path remains unchanged and exits
-   to the calculator home screen.
+1. Open **Hub** normally from APPS.
+2. Hub's original interface runs.
+3. Press **Alpha + GRAPH (F5)** inside Hub to switch to Cesium.
+4. Press **CLEAR once** in Cesium to exit directly to the calculator home
+   screen.
+5. There is no return to Hub after Cesium exits.
+6. There is no ON + ENTER shortcut. Up and Down retain normal behavior.
 
-This avoids jumping directly from the monitor hook into Cesium's main loop.
-It also avoids trying to restore Hub after Cesium exits.
+## Build
 
-## Current code in this branch
+From the repository root, with the CEdev v14.2 assembler tools installed:
+
+```sh
+make hybrid
+```
+
+Outputs:
+- `build/hybrid/hub_hybrid.8xp`: installer program.
+- `build/hybrid/hub_hybrid.zx0.8xp`: ZX0-compressed installer program.
+
+The installer creates the Flash App named `Hub`. The CI artifact also includes
+the extracted Hub payload and relocation metadata for inspection.
+
+## Current implementation
 
 - `hybrid/hub_cesium_handoff.asm`: entry dispatcher, Hub monitor trampoline,
-  GetCSC callback, and same-app relaunch routine.
+  GetCSC detector, and same-app relaunch routine.
+- `hybrid/cesium_hybrid.asm`: combined Flash App assembly, including original
+  Hub code and Cesium's existing runtime.
+- `hybrid/extract_hub.py`: validates and extracts the original Hub code,
+  then emits assembly that uses `@ez80.word` at every Hub relocation site.
+- `hybrid/verify_hybrid.py`: verifies the built app contains all 182 Hub
+  relocations and the patched monitor trampoline.
+- `hybrid/relocation_syntax_test.asm`: checks the assembler relocation path.
+- `.github/workflows/hybrid-payload-validation.yml`: CI build and verification.
 
-## Critical integration work still required
+## Build verification
 
-1. Extract the Hub executable payload from `Hub_CE_5.4.0.0034.8ek` and embed
-   it in the combined app while preserving all 182 Hub relocations.
-2. Patch the Hub startup's final monitor jump to the trampoline.
-3. Make `hybrid_entry_dispatch` the actual Flash App entry point.
-4. Integrate Cesium's relocatable code and generate a single valid Flash App
-   relocation table covering both payloads.
-5. Verify the one-shot marker allocation. The current candidate reserves
-   `ti.appData+$FE` and `ti.appData+$FF`; these bytes must be proven unused
-   by the Hub payload and safe across the TI-OS context transition before
-   they can be used in a release.
-6. Verify Alpha-flag timing and the GetCSC callback ABI on OS 5.8.4.
-7. Build and test in CEmu, then on physical hardware.
+The latest successful CI build reports:
+- Original Hub code segment: 4,810 bytes.
+- Original Hub relocation records: 182.
+- Combined app relocation records: 294.
+- All 182 original Hub relocations found in the combined app.
+- Hub's final monitor jump is patched to the hybrid hook trampoline.
+- Combined Flash App name: `Hub`.
 
-## Important limitations
+## Runtime blockers
 
-- The original Hub application source is not present; only its prebuilt
-  `.8ek` is available.
-- The assembly module has not been assembled.
-- The hook has not been executed in CEmu or on a calculator.
-- Alpha state timing has not been verified on OS 5.8.4.
-- The two-byte marker location is provisional.
-- This branch does not yet produce an installable `.8ek`.
+1. Verify the Alpha flag is still set when the GetCSC post-scan hook runs on
+   OS 5.8.4.
+2. Verify the one-shot marker at `ti.appData+$FE` and `ti.appData+$FF`
+   persists across the TI-OS application context transition. These bytes are
+   provisional because the include file documents `ti.appData` as used by
+   OFFSCRPT/ON SCRPT. Do not treat the allocation as release-safe yet.
+3. Test the complete APPS → Hub → Alpha+GRAPH → Cesium → CLEAR → home flow in
+   CEmu and on physical hardware.
+4. Confirm Up/Down and ordinary Hub keys remain unaffected.
 
-Do not install this module by itself. It is a development source file only.
+## Safety
 
-## Required behavior retained
-
-- Open Hub normally from APPS.
-- Alpha + GRAPH launches Cesium while Hub is active.
-- No ON + ENTER shortcut.
-- Up and Down retain their normal Hub behavior.
-- One CLEAR in Cesium exits to the home screen.
+- Do not install the experimental module by itself.
+- Do not overwrite a foreign GetCSC hook; the trampoline skips installation
+  when the hook slot is already active.
+- Do not use this as a stable release until runtime tests pass.
+- Do not change Cesium's existing CLEAR cleanup/exit path.
