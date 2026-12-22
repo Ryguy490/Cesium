@@ -24,7 +24,10 @@ hub_payload:
 	include 'build/hybrid/hub_relocations.inc'
 
 ; Redirect Hub's final JP ti.Mon to the trampoline above.
-app.relocations equ hub_payload + $001045 - app.base, hybrid_hub_monitor_entry - app.base
+virtual
+	org hub_payload + $001045
+	@ez80.word hybrid_hub_monitor_entry
+end virtual
 
 ; Hub's original executable entry was a JP to code-relative $0EEF.
 hub_original_entry := hub_payload + $000EEF
