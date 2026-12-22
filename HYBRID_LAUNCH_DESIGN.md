@@ -1,8 +1,7 @@
 # HUB → Cesium Alpha+F5 hybrid handoff
 
-Status: experimental assembly module and Hub payload extractor exist on the
-`alpha-f5-handoff-prototype` branch. No combined Flash App has been built or
-tested yet.
+Status: **combined installer builds and passes static relocation verification**.
+The app has not yet been tested in CEmu or on physical OS 5.8.4 hardware.
 
 ## Required behavior
 
@@ -14,10 +13,7 @@ tested yet.
 5. There is no return to Hub after Cesium exits.
 6. There is no ON + ENTER shortcut. Up and Down retain normal behavior.
 
-## Current architecture candidate
-
-The current candidate avoids jumping directly from the GetCSC callback into
-Cesium's main loop:
+## Implemented architecture
 
 ```text
 Combined Flash App entry
@@ -31,9 +27,9 @@ Combined Flash App entry
             └─ CLEAR → existing exit_full → home screen
 ```
 
-The launch routine follows the TI-OS context setup pattern used by CE Menu
-Locker and CEaShell. The important difference is that the app being relaunched
-is the combined Hub/Cesium Flash App, not a separate Cesium installation.
+This avoids jumping directly from the GetCSC callback into Cesium's main loop.
+The second app entry is a normal TI-OS Flash App launch, so Cesium starts from
+its expected application context.
 
 ## Confirmed Hub binary layout
 
@@ -52,57 +48,50 @@ Input file: `Hub_CE_5.4.0.0034.8ek`
 - Hub's final monitor jump is at code-relative offset `0x1044`, with bytes
   `C3 54 01 02` (`JP ti.Mon`).
 
-The new `hybrid/extract_hub.py` validates these facts and extracts the Hub
-code plus relocation metadata. It does not yet embed or patch the payload.
-
 ## Keyboard hook findings
 
-The CE GetCSC hook convention used by the prototype is:
+The GetCSC hook convention used by the prototype is:
 
 - Pre-scan callback: `A = $1A`.
 - Post-scan callback: `A = $1B`, raw scan code in `B`.
 - Pass-through: return `A = B` with NZ.
-- Suppress/consume: return `A = 0` with Z.
 - GRAPH/F5 raw scan code: `ti.skGraph = $31`.
 - Alpha flag: bit `ti.shiftAlpha = 4` in `(ti.flags + ti.shiftFlags)`.
 
 The CE Menu Locker source provides a concrete GetCSC callback and same-context
-launch example. Its documented empirical hook checks cover OS 5.8.3, not the
-user's OS 5.8.4. The Alpha flag must still be confirmed at the callback point
-on OS 5.8.4.
+launch example. Its empirical hook checks cover OS 5.8.3, not OS 5.8.4. Alpha
+flag timing must still be confirmed on OS 5.8.4.
 
-## Current implementation files
+## Combined app build
 
-- `hybrid/hub_cesium_handoff.asm`: experimental entry dispatcher, monitor
-  trampoline, GetCSC detector, and same-app relaunch routine.
-- `hybrid/extract_hub.py`: binary layout and relocation validator/extractor.
-- `hybrid/README.md`: integration status and limitations.
-- `.github/workflows/hybrid-payload-validation.yml`: payload validation
-  workflow for branch/PR CI.
+The new `make hybrid` target:
+1. Extracts the Hub code segment and its 182 relocation records.
+2. Emits the Hub payload using `@ez80.word` at each original relocation site.
+3. Patches Hub's `JP ti.Mon` operand to the hook trampoline.
+4. Builds Cesium into the same Flash App.
+5. Runs a binary verifier against the generated installer.
 
-## Blocking work before an installable prototype
+Latest successful CI verification:
+- Combined Flash App name: `Hub`.
+- Combined app relocation records: **294**.
+- Original Hub relocation records found: **182 / 182**.
+- Hub monitor jump patched to the trampoline.
+- Installer outputs: `hub_hybrid.8xp` and `hub_hybrid.zx0.8xp`.
 
-1. Integrate the extractor output into a combined Flash App build.
-2. Preserve all 182 Hub relocations and add the hook/module relocations.
-3. Change the Flash App entry point to the dispatcher.
-4. Redirect Hub's `JP ti.Mon` at code offset `0x1044` to the monitor
-   trampoline.
-5. Validate the one-shot marker. The current assembly reserves
-   `ti.appData+$FE` and `ti.appData+$FF` provisionally, but the include file
-   documents `ti.appData` as used by OFFSCRPT/ON SCRPT. This allocation is
-   **not approved for a release** until collision and persistence behavior
-   across `NewContext0` is proven.
-6. Assemble and inspect the generated Flash App.
-7. Test Alpha-state timing, normal Hub keys, shortcut suppression, and CLEAR
-   exit in CEmu with OS 5.8.4, then on physical hardware.
+## Remaining runtime blockers
+
+1. Verify Alpha flag timing at the GetCSC post-scan callback on OS 5.8.4.
+2. Verify the one-shot marker at `ti.appData+$FE` and `ti.appData+$FF`
+   persists across the TI-OS context transition. These bytes are provisional:
+   the include file documents `ti.appData` as used by OFFSCRPT/ON SCRPT.
+3. Test the complete APPS → Hub → Alpha+GRAPH → Cesium → CLEAR → home flow in
+   CEmu and on physical hardware.
+4. Confirm normal Hub keys, including Up and Down, remain unaffected.
 
 ## Safety constraints
 
 - Do not install the experimental module by itself.
-- Do not overwrite a foreign GetCSC hook; the trampoline currently skips
-  installation if the hook slot is already active.
-- Do not use the provisional marker until its storage lifetime is validated.
+- Do not overwrite a foreign GetCSC hook.
+- Do not treat the marker allocation as release-safe until tested.
 - Do not change Cesium's existing CLEAR cleanup/exit path.
-- Do not add ON + ENTER or Up/Down shortcuts.
-- Do not claim a completed hybrid until the combined `.8ek` is built and
-  tested.
+- Do not merge this draft PR until runtime tests pass.
