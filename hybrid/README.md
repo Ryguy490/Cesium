@@ -27,7 +27,7 @@ Outputs:
 - `build/hybrid/hub_hybrid.8xp`: installer program.
 - `build/hybrid/hub_hybrid.zx0.8xp`: ZX0-compressed installer program.
 
-The installer creates the Flash App named `Hub`. The CI artifact also includes
+The installer creates the Flash App named `Hub`. The existing Hub Flash App must be deleted first; the installer deliberately refuses to overwrite an installed app with the same name. Keep the original `.8ek` file if you want a rollback path. The CI artifact also includes
 the extracted Hub payload and relocation metadata for inspection.
 
 ## Current implementation
