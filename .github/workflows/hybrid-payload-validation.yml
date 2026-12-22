@@ -24,7 +24,14 @@ jobs:
           curl -L https://github.com/CE-Programming/toolchain/releases/download/v14.2/CEdev-Linux.tar.gz -o /tmp/cedev.tar.gz
           mkdir -p /tmp/cedev
           tar -xzf /tmp/cedev.tar.gz -C /tmp/cedev
-          echo "/tmp/cedev/CEdev/bin" >> "$GITHUB_PATH"
+          FASMG="$(find /tmp/cedev -type f \\( -name fasmg -o -name fasmg.x64 \\) | head -n 1)"
+          test -n "$FASMG"
+          chmod +x "$FASMG"
+          if [ "$(basename "$FASMG")" = "fasmg.x64" ]; then
+            cp "$FASMG" /tmp/fasmg
+            FASMG=/tmp/fasmg
+          fi
+          echo "$(dirname "$FASMG")" >> "$GITHUB_PATH"
       - name: Assemble handoff module syntax test
         run: |
           mkdir -p build/hybrid
