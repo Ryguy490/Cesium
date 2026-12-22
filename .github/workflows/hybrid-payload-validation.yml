@@ -24,7 +24,7 @@ jobs:
           curl -L https://github.com/CE-Programming/toolchain/releases/download/v14.2/CEdev-Linux.tar.gz -o /tmp/cedev.tar.gz
           mkdir -p /tmp/cedev
           tar -xzf /tmp/cedev.tar.gz -C /tmp/cedev
-          FASMG="$(find /tmp/cedev -type f \\( -name fasmg -o -name fasmg.x64 \\) | head -n 1)"
+          FASMG="$(find /tmp/cedev -type f \( -name fasmg -o -name fasmg.x64 \) | head -n 1)"
           test -n "$FASMG"
           chmod +x "$FASMG"
           if [ "$(basename "$FASMG")" = "fasmg.x64" ]; then
