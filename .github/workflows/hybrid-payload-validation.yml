@@ -1,0 +1,28 @@
+name: Hybrid payload validation
+
+on:
+  push:
+    branches:
+      - alpha-f5-handoff-prototype
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  extract-and-validate-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate original Hub payload and relocations
+        run: python3 hybrid/extract_hub.py Hub_CE_5.4.0.0034.8ek --out-dir build/hybrid
+      - name: Upload extracted Hub payload
+        uses: actions/upload-artifact@v4
+        with:
+          name: hub-payload-analysis
+          path: |
+            build/hybrid/hub_payload.bin
+            build/hybrid/hub_relocations.json
