@@ -45,6 +45,7 @@ hybrid:
 	mkdir -p build/hybrid
 	python3 hybrid/extract_hub.py Hub_CE_5.4.0.0034.8ek --out-dir build/hybrid
 	fasmg -i 'language := "english"' hybrid/cesium_hybrid.asm build/hybrid/hub_hybrid.8xp
+	python3 hybrid/verify_hybrid.py build/hybrid/hub_hybrid.8xp build/hybrid/hub_payload.bin build/hybrid/hub_relocations.json
 	convbin -k 8xp-compressed -e zx0 -u -n HUBI -j 8x -i build/hybrid/hub_hybrid.8xp -o build/hybrid/hub_hybrid.zx0.8xp
 
 clean:
