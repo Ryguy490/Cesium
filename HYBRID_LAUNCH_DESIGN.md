@@ -1,7 +1,6 @@
 # HUB → Cesium Alpha+F5 hybrid handoff
 
-Status: **combined installer builds and passes static relocation verification**.
-The app has not yet been tested in CEmu or on physical OS 5.8.4 hardware.
+Status: **combined installer builds, passes relocation verification, and passes an end-to-end CEmu smoke test on OS 5.3.1**. It has not yet been tested on OS 5.8.4 or physical hardware.
 
 ## Required behavior
 
@@ -76,11 +75,12 @@ Latest successful CI verification:
 - Combined app relocation records: **294**.
 - Original Hub relocation records found: **182 / 182**.
 - Hub monitor jump patched to the trampoline.
+- CEmu smoke test on OS 5.3.1: 4/4 screen-state checks passed (installer complete, Hub monitor, Cesium after Alpha+GRAPH, home after CLEAR).
 - Installer outputs: `hub_hybrid.8xp` and `hub_hybrid.zx0.8xp`.
 
 ## Remaining runtime blockers
 
-1. Verify Alpha flag timing at the GetCSC post-scan callback on OS 5.8.4.
+1. Repeat the Alpha flag and full handoff test on OS 5.8.4. The supplied ROM archive contains OS 5.3.1, not 5.8.4.
 2. Verify the one-shot marker at `ti.appData+$FE` and `ti.appData+$FF`
    persists across the TI-OS context transition. These bytes are provisional:
    the include file documents `ti.appData` as used by OFFSCRPT/ON SCRPT.
