@@ -24,8 +24,7 @@ hub_payload:
 	include 'build/hybrid/hub_relocations.inc'
 
 ; Redirect Hub's final JP ti.Mon to the trampoline above.
-virtual
-	org hub_payload + $001045
+virtual at hub_payload + $001045
 	@ez80.word hybrid_hub_monitor_entry
 end virtual
 
