@@ -48,6 +48,9 @@ jobs:
           curl -L --fail 'https://raw.githubusercontent.com/Ryguy490/ShadesCe/main/ti84pse%202.zip' -o /tmp/ti84-rom.zip
           echo "Supplied ROM archive contents (archive itself is not uploaded):"
           unzip -l /tmp/ti84-rom.zip
+          unzip -oq /tmp/ti84-rom.zip -d /tmp/ti84-rom
+          echo "CEmu autotester command-line options:"
+          /tmp/cedev/CEdev/bin/cemu-autotester --help || true
       - name: Build combined Hub/Cesium installer
         run: make hybrid
       - name: Upload extracted Hub payload
