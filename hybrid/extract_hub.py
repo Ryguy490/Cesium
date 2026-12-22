@@ -85,6 +85,10 @@ def extract(path: Path) -> tuple[bytes, list[dict[str, int]], dict[str, int]]:
     if relocations[1] != {"hole": 0x0005, "target": 0x0017}:
         raise ValueError("Second Hub relocation did not match the verified helper jump.")
 
+    # Replace the original absolute JP ti.Mon operand with an app-relocatable
+    # placeholder. The hybrid assembly adds the matching relocation pair.
+    code[MONITOR_JUMP_OFFSET + 1 : MONITOR_JUMP_OFFSET + 4] = b"\xff\xff\xff"
+
     metadata = {
         "container_size": len(raw),
         "executable_header_offset": exe,
@@ -95,6 +99,7 @@ def extract(path: Path) -> tuple[bytes, list[dict[str, int]], dict[str, int]]:
         "relocation_table_file_offset": table_start,
         "relocation_count": relocation_count,
         "monitor_jump_code_offset": MONITOR_JUMP_OFFSET,
+        "monitor_jump_operand_offset": MONITOR_JUMP_OFFSET + 1,
     }
     return bytes(code), relocations, metadata
 
@@ -116,8 +121,18 @@ def main() -> None:
     (args.out_dir / "hub_relocations.json").write_text(
         json.dumps(relocations, indent=2) + "\n", encoding="utf-8"
     )
+    reloc_inc = ["; Generated from the original Hub Flash App relocation table."]
+    for item in relocations:
+        reloc_inc.append(
+            "app.relocations equ hub_payload + $" + "{:06X} - app.base, "
+            "hub_payload + $" + "{:06X} - app.base".format(item["hole"], item["target"])
+        )
+    (args.out_dir / "hub_relocations.inc").write_text(
+        "\n".join(reloc_inc) + "\n", encoding="utf-8"
+    )
     print(f"Wrote {args.out_dir / 'hub_payload.bin'}")
     print(f"Wrote {args.out_dir / 'hub_relocations.json'}")
+    print(f"Wrote {args.out_dir / 'hub_relocations.inc'}")
 
 
 if __name__ == "__main__":
