@@ -26,6 +26,14 @@ def u24le(data: bytes, offset: int) -> int:
     return data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16)
 
 
+def emit_db(data: bytes) -> list[str]:
+    lines = []
+    for start in range(0, len(data), 16):
+        chunk = data[start : start + 16]
+        lines.append("db " + ", ".join(chr(36) + f"{value:02X}" for value in chunk))
+    return lines
+
+
 def extract(path: Path) -> tuple[bytes, list[dict[str, int]], dict[str, int]]:
     raw = path.read_bytes()
     if raw[:8] != b"**TIFL**":
@@ -121,17 +129,28 @@ def main() -> None:
     (args.out_dir / "hub_relocations.json").write_text(
         json.dumps(relocations, indent=2) + "\n", encoding="utf-8"
     )
-    reloc_inc = ["; Generated from the original Hub Flash App relocation table."]
-    for item in relocations:
-        reloc_inc.append("virtual at hub_payload + $" + "{:06X}".format(item["hole"]))
-        reloc_inc.append("    @ez80.word hub_payload + $" + "{:06X}".format(item["target"]))
-        reloc_inc.append("end virtual")
-    (args.out_dir / "hub_relocations.inc").write_text(
-        "\n".join(reloc_inc) + "\n", encoding="utf-8"
+    # Emit bytes around each relocation and invoke the assembler's own
+    # @ez80.word macro at each patch site. That macro records app relocations.
+    patches = [
+        (item["hole"], "hub_payload + " + chr(36) + f"{item['target']:06X}")
+        for item in relocations
+    ]
+    patches.append((metadata["monitor_jump_operand_offset"], "hybrid_hub_monitor_entry"))
+    patches.sort(key=lambda item: item[0])
+
+    payload_inc = ["; Generated from Hub_CE_5.4.0.0034.8ek. Do not edit."]
+    cursor = 0
+    for hole, target_expression in patches:
+        if hole < cursor:
+            raise ValueError(f"Overlapping Hub relocation at {hole:#x}.")
+        payload_inc.extend(emit_db(code[cursor:hole]))
+        payload_inc.append(f"@ez80.word {target_expression}")
+        cursor = hole + 3
+    payload_inc.extend(emit_db(code[cursor:]))
+    (args.out_dir / "hub_payload.inc").write_text(
+        "\n".join(payload_inc) + "\n", encoding="utf-8"
     )
-    print(f"Wrote {args.out_dir / 'hub_payload.bin'}")
-    print(f"Wrote {args.out_dir / 'hub_relocations.json'}")
-    print(f"Wrote {args.out_dir / 'hub_relocations.inc'}")
+    print(f"Wrote {args.out_dir / 'hub_payload.inc'}")
 
 
 if __name__ == "__main__":
