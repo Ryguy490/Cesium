@@ -41,6 +41,12 @@ ifneq ($(compress),)
 	convbin -k 8xp-compressed -e $(compress) -u -n HUB -j 8x -i build/hub_$@.8xp -o build/hub_$@.$(compress).8xp
 endif
 
+hybrid:
+	mkdir -p build/hybrid
+	python3 hybrid/extract_hub.py Hub_CE_5.4.0.0034.8ek --out-dir build/hybrid
+	fasmg -i 'language := "english"' hybrid/cesium_hybrid.asm build/hybrid/hub_hybrid.8xp
+	convbin -k 8xp-compressed -e zx0 -u -n HUBI -j 8x -i build/hybrid/hub_hybrid.8xp -o build/hybrid/hub_hybrid.zx0.8xp
+
 clean:
 	rm -rf build
 
@@ -51,4 +57,4 @@ release: | clean all
 	cp creating_icons.md build/hub/creating_icons.md
 	cd build && zip -r9 hub.zip hub
 
-.PHONY: all clean release $(languages)
+.PHONY: all clean release hybrid $(languages)
